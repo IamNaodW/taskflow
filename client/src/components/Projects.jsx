@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ProjectDetail from './ProjectDetail';
 
 export default function Projects() {
   const [projects, setProjects] = useState([
@@ -40,9 +41,26 @@ export default function Projects() {
     },
   ]);
 
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [filter, setFilter] = useState("all");
+
+  const handleProjectClick = (project) => {
+    setSelectedProject(project);
+    setIsProjectModalOpen(true);
+  };
+  
+  const handleProjectUpdate = (updatedProject) => {
+    setProjects(prev => prev.map(project => 
+      project.id === updatedProject.id ? updatedProject : project
+    ));
+  };
+  
+  const handleProjectDelete = (projectId) => {
+    setProjects(prev => prev.filter(project => project.id !== projectId));
+    setIsProjectModalOpen(false);
+  };
 
   const statusColors = {
     "in-progress": "bg-blue-100 text-blue-700",
@@ -225,11 +243,12 @@ export default function Projects() {
               {/* Actions */}
               <div className="flex space-x-3 mt-6 pt-4 border-t border-gray-100">
                 <button 
-                  onClick={() => setSelectedProject(project)}
+                  onClick={() => handleProjectClick(project)}
                   className="flex-1 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors duration-200"
                 >
                   View Details
                 </button>
+
                 <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors duration-200">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
@@ -255,6 +274,15 @@ export default function Projects() {
           </button>
         </div>
       )}
+
+      {/* Project Detail Modal */}
+      <ProjectDetail
+        project={selectedProject}
+        isOpen={isProjectModalOpen}
+        onClose={() => setIsProjectModalOpen(false)}
+        onUpdate={handleProjectUpdate}
+        onDelete={handleProjectDelete}
+      />
     </div>
   );
 }

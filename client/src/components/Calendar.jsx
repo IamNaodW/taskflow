@@ -1,19 +1,73 @@
 import React, { useState } from 'react';
+import TaskDetailModal from './TaskDetailModal';
 
 export default function Calendar() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [view, setView] = useState('month'); // 'month' or 'week'
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   // Sample tasks with due dates
+  // In your Tasks.jsx and Calendar.jsx, update the task structure:
   const [tasks, setTasks] = useState([
-    { id: 1, title: 'Team Meeting', dueDate: '2025-11-15', priority: 'high', status: 'pending' },
-    { id: 2, title: 'Project Deadline', dueDate: '2025-11-16', priority: 'high', status: 'in-progress' },
-    { id: 3, title: 'Documentation Review', dueDate: '2025-11-20', priority: 'medium', status: 'pending' },
-    { id: 4, title: 'Client Call', dueDate: '2025-11-12', priority: 'low', status: 'completed' },
-    { id: 5, title: 'Sprint Planning', dueDate: '2025-11-18', priority: 'medium', status: 'pending' },
-    { id: 6, title: 'Code Deployment', dueDate: '2025-11-22', priority: 'high', status: 'in-progress' },
-  ]);
+  { 
+    id: 1, 
+    title: 'Design homepage', 
+    status: 'completed', 
+    dueDate: '2025-11-15', 
+    priority: 'high',
+    description: 'Complete the homepage design with modern UI components',
+    createdDate: '2025-11-01',
+    projectId: 1 // Connected to Website Redesign project
+  },
+  { 
+    id: 2, 
+    title: 'Fix login bug', 
+    status: 'in-progress', 
+    dueDate: '2025-11-16', 
+    priority: 'high',
+    description: 'Resolve the authentication issue in the login system',
+    createdDate: '2025-11-05',
+    projectId: null // Standalone task (no project)
+  },
+  { 
+    id: 3, 
+    title: 'Write documentation', 
+    status: 'pending', 
+    dueDate: '2025-11-20', 
+    priority: 'medium',
+    description: 'Create comprehensive documentation for the new features',
+    createdDate: '2025-11-10',
+    projectId: 1 // Connected to Website Redesign project
+  },
+  { 
+    id: 4, 
+    title: 'Grocery shopping', 
+    status: 'pending', 
+    dueDate: '2025-11-12', 
+    priority: 'low',
+    description: 'Weekly grocery shopping list',
+    createdDate: '2025-11-08',
+    projectId: null // Personal standalone task
+  },
+ ]);
+
+  // Handler functions for modal
+  const handleTaskClick = (task) => {
+    setSelectedTask(task);
+    setIsDetailModalOpen(true);
+  };
+
+  const handleTaskUpdate = (updatedTask) => {
+    setTasks(prev => prev.map(task => 
+      task.id === updatedTask.id ? updatedTask : task
+    ));
+  };
+
+  const handleTaskDelete = (taskId) => {
+    setTasks(prev => prev.filter(task => task.id !== taskId));
+  };
 
   // Navigation functions
   const goToPrevious = () => {
@@ -51,35 +105,31 @@ export default function Calendar() {
 
   // Generate month view - FIXED: renamed parameter to avoid conflict
   const generateMonthView = () => {
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDate = new Date(firstDay);
+    startDate.setDate(startDate.getDate() - firstDay.getDay());
+    
+    const weeks = [];
+    let currentWeek = [];
+    let currentDay = new Date(startDate); // Renamed to avoid conflict
 
-  const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
-  const startDate = new Date(firstDay);
-  startDate.setDate(startDate.getDate() - firstDay.getDay());
+    while (currentDay <= lastDay || (weeks.length < 6 && currentWeek.length < 7)) {
+      currentWeek.push(new Date(currentDay));
+      currentDay.setDate(currentDay.getDate() + 1);
 
-  const weeks = [];
-  let currentWeek = [];
-  let currentDay = new Date(startDate);
-
-  while (currentDay <= lastDay) {
-    currentWeek.push(new Date(currentDay));
-    currentDay.setDate(currentDay.getDate() + 1);
-
-    if (currentWeek.length === 7) {
-      weeks.push(currentWeek);
-      currentWeek = [];
+      if (currentWeek.length === 7) {
+        weeks.push(currentWeek);
+        currentWeek = [];
+      }
     }
-  }
 
-  // Push the last partial week if it exists
-  if (currentWeek.length > 0) {
-    weeks.push(currentWeek);
-  }
 
-  return weeks;
-};
+    return weeks;
+  };
 
   // Generate week view
   const generateWeekView = () => {
@@ -226,15 +276,19 @@ export default function Calendar() {
                     )}
                   </div>
 
-                  {/* Tasks for the day */}
+                  {/* Tasks for the day - MAKE THEM CLICKABLE */}
                   <div className="space-y-1 max-h-20 overflow-y-auto">
                     {dayTasks.slice(0, 3).map(task => (
                       <div
                         key={task.id}
-                        className={`text-xs p-2 rounded border-l-2 ${
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleTaskClick(task);
+                        }}
+                        className={`text-xs p-2 rounded border-l-2 cursor-pointer hover:shadow-sm transition-all duration-200 ${
                           priorityColors[task.priority]
                         } ${statusColors[task.status]} truncate`}
-                        title={task.title}
+                        title={`${task.title} - Click to view details`}
                       >
                         {task.title}
                       </div>
@@ -252,7 +306,7 @@ export default function Calendar() {
         ))}
       </div>
 
-      {/* Selected Date Tasks Panel */}
+      {/* Selected Date Tasks Panel - UPDATE TASK ITEMS TO BE CLICKABLE */}
       <div className="mt-8 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <h3 className="text-lg font-semibold text-gray-900 mb-4">
           Tasks for {selectedDate.toLocaleDateString('en-US', { 
@@ -268,7 +322,11 @@ export default function Calendar() {
             <p className="text-gray-500 text-center py-4">No tasks scheduled for this date</p>
           ) : (
             getTasksForDate(selectedDate).map(task => (
-              <div key={task.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div 
+                key={task.id} 
+                onClick={() => handleTaskClick(task)}
+                className="flex items-center justify-between p-4 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors duration-200"
+              >
                 <div className="flex items-center space-x-4">
                   <div className={`w-3 h-3 rounded-full ${
                     task.priority === 'high' ? 'bg-red-500' :
@@ -295,6 +353,15 @@ export default function Calendar() {
           )}
         </div>
       </div>
+
+      {/* Task Detail Modal */}
+      <TaskDetailModal
+        task={selectedTask}
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        onUpdate={handleTaskUpdate}
+        onDelete={handleTaskDelete}
+      />
     </div>
   );
 }
